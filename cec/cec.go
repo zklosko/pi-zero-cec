@@ -61,23 +61,13 @@ func knownCommandNames() string {
 	return strings.Join(names, ", ")
 }
 
-func claimAdapter(config *Config) (CecResult, error) {
-	flag := "--" + config.CecAdapterType
-	return runCecBin([]string{"-d", config.CecDevice, flag})
+func buildFullArgs(config *Config, commandFlags []string) []string {
+	claimFlag := "--" + config.CecAdapterType
+	full := append([]string{"-d", config.CecDevice, claimFlag}, commandFlags...)
+	return full
 }
 
 func Send(rawCommand string, config *Config) CecResult {
-	if claimResult, err := claimAdapter(config); err != nil || !claimResult.Ok {
-		msg := "unknown error"
-		if err != nil {
-			msg = err.Error()
-		} else {
-			msg = strings.TrimSpace(claimResult.Stderr)
-		}
-		fmt.Printf("[cec] warning: could not claim adapter as %s on %s: %s\n", config.CecAdapterType, config.CecDevice, msg)
-		fmt.Println("[cec] if commmands run but the display doesn't respond, check the display's CEC settings.")
-	}
-
 	command := strings.TrimSpace(rawCommand)
 
 	if command == "" {
@@ -94,7 +84,7 @@ func Send(rawCommand string, config *Config) CecResult {
 		if argsStr != "" {
 			extraArgs = strings.Fields(argsStr)
 		}
-		fullArgs := append([]string{"-d", config.CecDevice}, extraArgs...)
+		fullArgs := buildFullArgs(config, extraArgs)
 
 		result, err := runCecBin(fullArgs)
 		if err != nil {
@@ -118,15 +108,15 @@ func Send(rawCommand string, config *Config) CecResult {
 		}
 	}
 
-	args := builder(config)
-	result, err := runCecBin(args)
+	fullArgs := buildFullArgs(config, builder(config))
+	result, err := runCecBin(fullArgs)
 
 	if err != nil {
 		return CecResult{
 			Command: command,
 			Ok:      false,
 			Stderr:  err.Error(),
-			Args:    args,
+			Args:    fullArgs,
 		}
 	}
 	result.Command = command
