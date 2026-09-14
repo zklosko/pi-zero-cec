@@ -61,7 +61,23 @@ func knownCommandNames() string {
 	return strings.Join(names, ", ")
 }
 
+func claimAdapter(config *Config) (CecResult, error) {
+	flag := "--" + config.CecAdapterType
+	return runCecBin([]string{"-d", config.CecDevice, flag})
+}
+
 func Send(rawCommand string, config *Config) CecResult {
+	if claimResult, err := claimAdapter(config); err != nil || !claimResult.Ok {
+		msg := "unknown error"
+		if err != nil {
+			msg = err.Error()
+		} else {
+			msg = strings.TrimSpace(claimResult.Stderr)
+		}
+		fmt.Printf("[cec] warning: could not claim adapter as %s on %s: %s\n", config.CecAdapterType, config.CecDevice, msg)
+		fmt.Println("[cec] if commmands run but the display doesn't respond, check the display's CEC settings.")
+	}
+
 	command := strings.TrimSpace(rawCommand)
 
 	if command == "" {
