@@ -9,8 +9,6 @@ import (
 	"pi-zero-cec/server"
 )
 
-var servePort int
-
 var config = &cec.Config{
 	Port:                 8080,
 	CecDevice:            "/dev/cec0",

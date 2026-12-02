@@ -62,9 +62,11 @@ func knownCommandNames() string {
 }
 
 func buildFullArgs(config *Config, commandFlags []string) []string {
-	claimFlag := "--" + config.CecAdapterType
-	full := append([]string{"-d", config.CecDevice, claimFlag}, commandFlags...)
-	return full
+	args := []string{"-d", config.CecDevice}
+	if config.CecAdapterType != "" {
+		args = append(args, "--"+config.CecAdapterType)
+	}
+	return append(args, commandFlags...)
 }
 
 func Send(rawCommand string, config *Config) CecResult {

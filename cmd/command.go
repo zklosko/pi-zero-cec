@@ -8,8 +8,6 @@ import (
 	"pi-zero-cec/cec"
 )
 
-var testCmdStr string
-
 // testCmd represents the test command
 var testCmd = &cobra.Command{
 	Use:   "command",
