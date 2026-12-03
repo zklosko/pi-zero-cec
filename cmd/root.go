@@ -5,10 +5,19 @@ package cmd
 
 import (
 	"fmt"
+	"log"
 	"os"
+	"pi-zero-cec/cec"
+	"pi-zero-cec/server"
 
 	"github.com/spf13/cobra"
 )
+
+var config = &cec.Config{
+	Port:                 8080,
+	CecDevice:            "/dev/cec0",
+	TargetLogicalAddress: 0,
+}
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
@@ -18,7 +27,16 @@ var rootCmd = &cobra.Command{
 	sent to a local display. Developed for Linux/Raspberry Pi,
 	expecting cec-ctl (part of the v4l-tuils package).`,
 
-	// Run: func(cmd *cobra.Command, args []string) { },
+	RunE: func(cmd *cobra.Command, args []string) error {
+		conn, err := server.Listen(config.Port)
+		if err != nil {
+			return err
+		}
+		defer conn.Close()
+
+		log.Printf("[udp] listening on %d", config.Port)
+		return server.Serve(conn, config)
+	},
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.
@@ -31,13 +49,9 @@ func Execute() {
 }
 
 func init() {
-	// Here you will define your flags and configuration settings.
-	// Cobra supports persistent flags, which, if defined here,
-	// will be global for your application.
+	rootCmd.PersistentFlags().StringVar(&config.CecDevice, "device", "/dev/cec0", "CEC device path")
+	rootCmd.PersistentFlags().IntVar(&config.TargetLogicalAddress, "to", 0, "Target logical address (0-15)")
+	rootCmd.PersistentFlags().StringVar(&config.CecAdapterType, "adapter-type", "", "Adapter type for cec-ctl (e.g. tv, playback, audio, switch)")
 
-	// rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default is $HOME/.pi-zero-cec.yaml)")
-
-	// Cobra also supports local flags, which will only run
-	// when this action is called directly.
-	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	rootCmd.PersistentFlags().IntVar(&config.Port, "port", 9250, "UDP port to listen on")
 }
